@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library Management System</title>
+<style>
+:root{--bg:#eaf0ee;--card:#fff;--ink:#14262b;--mute:#5d7075;--line:#cfdad7;--teal:#1f6f6b;--on:#fff;--amber:#e0a83a;--red:#b3402f;--ok:#237a4b}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1b1e;--card:#172a2e;--ink:#e6efed;--mute:#93a8ac;--line:#2a4247;--teal:#4fb5ae;--on:#062321;--amber:#e8b64c;--red:#e5806f;--ok:#5cc58c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.5}
+header{padding:26px 24px 12px;max-width:1200px;margin:auto}
+h1{font-size:clamp(1.7rem,4vw,2.6rem);margin:0;letter-spacing:-.02em}
+#conn{font-size:.85rem;margin-top:4px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:.88rem;color:var(--mute)}
+.stat b{display:block;font-size:1.35rem;color:var(--ink)}
+main{max-width:1200px;margin:auto;padding:0 24px 40px;display:grid;grid-template-columns:340px 1fr;gap:20px}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+h2{font-size:1.05rem;margin:0 0 8px}
+label{display:block;font-size:.8rem;color:var(--mute);margin:8px 0 3px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:8px;padding:9px 14px;background:var(--teal);color:var(--on);margin-top:10px}
+button:focus-visible,input:focus,select:focus{outline:2px solid var(--teal);outline-offset:1px}
+button.rm{background:transparent;color:var(--red);border:1px solid var(--red);margin:0;padding:3px 10px;font-size:.8rem}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{margin:0;background:transparent;color:var(--mute);border:1px solid var(--line)}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-size:.8rem}
+.tag{padding:2px 9px;border-radius:99px;font-size:.78rem;font-weight:600}
+.tag.a{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.tag.i{background:color-mix(in srgb,var(--amber) 25%,transparent)}
+.empty{color:var(--mute);padding:16px 4px}
+#log{max-height:200px;overflow:auto;font-size:.88rem;display:flex;flex-direction:column;gap:5px}
+#log div{padding:6px 10px;border-left:3px solid var(--teal);background:var(--bg);border-radius:0 6px 6px 0}
+.hint{font-size:.8rem;color:var(--mute);margin:8px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Library Management System</h1>
+  <div id="conn">Connecting to Java program...</div>
+  <div class="stats" id="stats"></div>
+</header>
+<main>
+<div>
+  <section class="panel"><h2>Add a book</h2>
+    <label for="bid">Book ID</label><input id="bid" placeholder="B5">
+    <label for="bt">Title</label><input id="bt">
+    <label for="ba">Author</label><input id="ba">
+    <button id="addBook">Add book</button></section>
+  <section class="panel"><h2>Add a member</h2>
+    <label for="mid">Member ID</label><input id="mid" placeholder="S3">
+    <label for="mn">Name</label><input id="mn">
+    <label for="mk">Type</label>
+    <select id="mk"><option value="Student">Student (max 3 books)</option><option value="Faculty">Faculty (max 5 books)</option></select>
+    <button id="addMember">Add member</button></section>
+  <section class="panel"><h2>Issue a book</h2>
+    <label for="ib">Book</label><select id="ib"></select>
+    <label for="im">Member</label><select id="im"></select>
+    <button id="issue">Issue book</button>
+    <p class="hint">A book that is taken puts the member on its waiting list.</p></section>
+  <section class="panel"><h2>Return a book</h2>
+    <label for="rb">Issued book</label><select id="rb"></select>
+    <label for="rd">Days kept</label><input id="rd" type="number" min="0" value="10">
+    <button id="ret">Return book</button>
+    <p class="hint">14 days allowed. Fine is Rs. 2 per late day.</p></section>
+</div>
+<div>
+  <section class="panel"><h2>Activity (latest first)</h2><div id="log"></div></section>
+  <section class="panel">
+    <div class="tabs" id="tabs">
+      <button data-t="books" class="on">Books</button>
+      <button data-t="members">Members</button>
+      <button data-t="issued">Issued books</button>
+    </div>
+    <div id="sw"><input id="q" placeholder="Search by ID, title or author" aria-label="Search books"></div>
+    <div class="scroll" id="view"></div>
+  </section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let tab='books',S={books:[],members:[],issued:[],log:[]};
+
+async function load(url,post){
+  try{
+    const r=await fetch(url,{method:post?'POST':'GET'});
+    S=await r.json();
+    $('conn').textContent='Connected to Java program (updates every 2 seconds)';
+    $('conn').style.color='var(--ok)';
+    render();
+  }catch(e){
+    $('conn').textContent='Java program not reachable. Start it and open http://localhost:8080';
+    $('conn').style.color='var(--red)';
+  }
+}
+const act=(action,o)=>load('/api/action?'+new URLSearchParams({action,...o}),true);
+function setOpts(el,html){
+  if(el.dataset.h===html)return;
+  const v=el.value;el.innerHTML=html;el.dataset.h=html;
+  if([...el.options].some(o=>o.value===v))el.value=v;
+}
+function render(){
+  const av=S.books.filter(b=>b.available).length;
+  $('stats').innerHTML=[['Books',S.books.length],['Available',av],['Issued',S.issued.length],['Members',S.members.length]]
+    .map(([k,v])=>`<div class="stat"><b>${v}</b>${k}</div>`).join('');
+  setOpts($('ib'),S.books.map(b=>`<option value="${esc(b.id)}">${esc(b.id)} - ${esc(b.title)}${b.available?'':' (issued)'}</option>`).join(''));
+  setOpts($('im'),S.members.map(u=>`<option value="${esc(u.id)}">${esc(u.id)} - ${esc(u.name)} (${u.type})</option>`).join(''));
+  setOpts($('rb'),S.issued.map(t=>`<option value="${esc(t.bookId)}">${esc(t.bookId)} - ${esc(t.title)} (${esc(t.member)})</option>`).join(''));
+  $('log').innerHTML=[...S.log].reverse().map(m=>`<div>${esc(m)}</div>`).join('')||'<div>No activity yet.</div>';
+  $('sw').style.display=tab==='books'?'block':'none';
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===tab));
+  let h='';
+  if(tab==='books'){
+    const k=$('q').value.trim().toLowerCase();
+    const l=S.books.filter(b=>!k||b.id.toLowerCase()===k||b.title.toLowerCase().includes(k)||b.author.toLowerCase().includes(k));
+    h=l.length?'<table><tr><th>ID</th><th>Title</th><th>Author</th><th>Status</th><th>Waiting</th><th></th></tr>'+
+      l.map(b=>`<tr><td>${esc(b.id)}</td><td>${esc(b.title)}</td><td>${esc(b.author)}</td>
+      <td><span class="tag ${b.available?'a':'i'}">${b.available?'Available':'Issued'}</span></td>
+      <td>${b.wait.length?b.wait.map(esc).join(', '):'-'}</td>
+      <td><button class="rm" data-rm="${esc(b.id)}">Remove</button></td></tr>`).join('')+'</table>'
+      :`<div class="empty">${S.books.length?'No matching books.':'No books in library.'}</div>`;
+  }else if(tab==='members'){
+    h=S.members.length?'<table><tr><th>ID</th><th>Name</th><th>Type</th><th>Books held</th></tr>'+
+      S.members.map(u=>`<tr><td>${esc(u.id)}</td><td>${esc(u.name)}</td><td>${u.type}</td><td>${u.held} / ${u.max}</td></tr>`).join('')+'</table>'
+      :'<div class="empty">No members yet.</div>';
+  }else{
+    h=S.issued.length?'<table><tr><th>Book</th><th>Issued to</th></tr>'+
+      S.issued.map(t=>`<tr><td>${esc(t.title)}</td><td>${esc(t.member)} (${esc(t.memberId)})</td></tr>`).join('')+'</table>'
+      :'<div class="empty">No books are issued.</div>';
+  }
+  $('view').innerHTML=h;
+}
+$('addBook').onclick=()=>{act('addBook',{id:$('bid').value,title:$('bt').value,author:$('ba').value});['bid','bt','ba'].forEach(i=>$(i).value='')};
+$('addMember').onclick=()=>{act('addMember',{id:$('mid').value,name:$('mn').value,kind:$('mk').value});['mid','mn'].forEach(i=>$(i).value='')};
+$('issue').onclick=()=>act('issue',{bookId:$('ib').value,memberId:$('im').value});
+$('ret').onclick=()=>act('return',{bookId:$('rb').value,days:$('rd').value});
+$('q').oninput=render;
+$('tabs').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;render()}};
+$('view').onclick=e=>{if(e.target.dataset.rm)act('removeBook',{id:e.target.dataset.rm})};
+load('/api/state');
+setInterval(()=>load('/api/state'),2000);
+</script>
+</body>
+</html>

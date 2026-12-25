@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Library Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eaf0ee;--card:#fff;--ink:#14262b;--mute:#5d7075;--line:#cfdad7;--teal:#1f6f6b;--tealink:#fff;--amber:#e0a83a;--red:#b3402f;--ok:#237a4b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b1e;--card:#172a2e;--ink:#e6efed;--mute:#93a8ac;--line:#2a4247;--teal:#4fb5ae;--tealink:#062321;--amber:#e8b64c;--red:#e5806f;--ok:#5cc58c}}
+:root[data-theme="dark"]{--bg:#0f1b1e;--card:#172a2e;--ink:#e6efed;--mute:#93a8ac;--line:#2a4247;--teal:#4fb5ae;--tealink:#062321;--amber:#e8b64c;--red:#e5806f;--ok:#5cc58c}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.5}
+header{padding:28px 24px 18px;max-width:1200px;margin:auto}
+h1{font-size:clamp(1.8rem,4vw,2.8rem);font-weight:800;margin:0;letter-spacing:-.02em}
+header p{margin:4px 0 0;color:var(--mute)}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:.9rem;color:var(--mute)}
+.stat b{display:block;font-size:1.4rem;color:var(--ink)}
+main{max-width:1200px;margin:auto;padding:0 24px 40px;display:grid;grid-template-columns:340px 1fr;gap:20px}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+section.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+h2{font-size:1.05rem;margin:0 0 10px;font-weight:600}
+label{display:block;font-size:.82rem;color:var(--mute);margin:8px 0 3px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;gap:8px}
+button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:8px;padding:9px 14px;background:var(--teal);color:var(--tealink);margin-top:10px}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.danger{background:transparent;color:var(--red);border:1px solid var(--red);margin:0;padding:4px 10px;font-size:.8rem}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{margin:0;background:transparent;color:var(--mute);border:1px solid var(--line)}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:.8rem}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.78rem;font-weight:600}
+.tag.a{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.tag.i{background:color-mix(in srgb,var(--amber) 25%,transparent);color:var(--ink)}
+.empty{color:var(--mute);padding:18px 4px}
+#log{max-height:200px;overflow:auto;font-size:.88rem;display:flex;flex-direction:column;gap:5px}
+#log div{padding:6px 10px;border-left:3px solid var(--teal);background:var(--bg);border-radius:0 6px 6px 0}
+#log div.err{border-color:var(--red)}
+#log div.warn{border-color:var(--amber)}
+.hint{font-size:.8rem;color:var(--mute);margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Library Management System</h1>
+  <p>Add books, manage members, issue and return with fines and waiting lists.</p>
+  <div class="stats" id="stats"></div>
+</header>
+<main>
+<div>
+  <section class="panel">
+    <h2>Add a book</h2>
+    <label for="bid">Book ID</label><input id="bid" placeholder="B5">
+    <label for="bt">Title</label><input id="bt">
+    <label for="ba">Author</label><input id="ba">
+    <button id="addBook">Add book</button>
+  </section>
+  <section class="panel">
+    <h2>Add a member</h2>
+    <label for="mid">Member ID</label><input id="mid" placeholder="S3">
+    <label for="mn">Name</label><input id="mn">
+    <label for="mt">Type</label>
+    <select id="mt"><option value="Student">Student (max 3 books)</option><option value="Faculty">Faculty (max 5 books)</option></select>
+    <button id="addMember">Add member</button>
+  </section>
+  <section class="panel">
+    <h2>Issue a book</h2>
+    <label for="ib">Book</label><select id="ib"></select>
+    <label for="im">Member</label><select id="im"></select>
+    <button id="issue">Issue book</button>
+    <p class="hint">If the book is taken, the member joins its waiting list.</p>
+  </section>
+  <section class="panel">
+    <h2>Return a book</h2>
+    <label for="rb">Issued book</label><select id="rb"></select>
+    <label for="rd">Days kept</label><input id="rd" type="number" min="0" value="10">
+    <button id="ret">Return book</button>
+    <p class="hint">14 days allowed. Fine is Rs. 2 per late day.</p>
+  </section>
+</div>
+<div>
+  <section class="panel">
+    <h2>Activity</h2>
+    <div id="log"><div>Ready.</div></div>
+  </section>
+  <section class="panel">
+    <div class="tabs" role="tablist" id="tabs">
+      <button data-t="books" class="on">Books</button>
+      <button data-t="members">Members</button>
+      <button data-t="issued">Issued books</button>
+    </div>
+    <div id="searchWrap"><input id="q" placeholder="Search by ID, title or author" aria-label="Search books"></div>
+    <div class="scroll" id="view"></div>
+  </section>
+</div>
+</main>
+<script>
+const ALLOWED_DAYS=14,FINE_PER_DAY=2,MAX={Student:3,Faculty:5};
+const books=new Map(),members=[],issued=[];
+let tab='books';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function log(msg,type){
+  const d=document.createElement('div');if(type)d.className=type;d.textContent=msg;
+  const l=$('log');l.prepend(d);
+}
+const findMember=id=>members.find(u=>u.id===id)||null;
+const countBooks=u=>issued.filter(t=>t.member===u).length;
+const hasBook=(u,b)=>issued.some(t=>t.member===u&&t.book===b);
+
+function addBook(id,title,author,quiet){
+  if(!id||!title||!author){log('Input cannot be empty.','err');return}
+  if(books.has(id)){log('Book ID already exists.','err');return}
+  books.set(id,{id,title,author,available:true,wait:[]});
+  if(!quiet)log('Book added: '+title);
+}
+function addMember(id,name,type,quiet){
+  if(!id||!name){log('Input cannot be empty.','err');return}
+  if(findMember(id)){log('Member ID already exists.','err');return}
+  members.push({id,name,type,max:MAX[type]});
+  if(!quiet)log('Member added: '+name);
+}
+function removeBook(id){
+  const b=books.get(id);
+  if(!b){log('No book found with ID '+id,'err');return}
+  if(!b.available){log('Book is issued, so it cannot be removed.','warn');return}
+  books.delete(id);log('Book removed.');render();
+}
+function issueBook(bid,mid){
+  const b=books.get(bid),u=findMember(mid);
+  if(!b){log('No book found with ID '+bid,'err');return}
+  if(!u)log('Member not found.','err');
+  else if(countBooks(u)>=u.max)log('Rejected: borrowing limit of '+u.max+' reached.','warn');
+  else if(b.available){b.available=false;issued.push({book:b,member:u});log('Book issued to '+u.name);}
+  else if(hasBook(u,b))log('This member already has this book.','warn');
+  else if(b.wait.includes(u))log('Member is already in the waiting list.','warn');
+  else{b.wait.push(u);log('Book not available. Added to waiting list.','warn');}
+}
+function returnBook(bid,days){
+  const b=books.get(bid);
+  if(!b){log('No book found with ID '+bid,'err');return}
+  const i=issued.findIndex(t=>t.book===b);
+  if(i<0){log('This book was not issued.','err');return}
+  const t=issued.splice(i,1)[0];b.available=true;
+  log('Book returned by '+t.member.name);
+  const late=Math.max(0,days-ALLOWED_DAYS);
+  log('Late days: '+late+', Fine: Rs. '+late*FINE_PER_DAY,late?'warn':'');
+  while(b.wait.length){
+    const n=b.wait.shift();
+    if(countBooks(n)<n.max){b.available=false;issued.push({book:b,member:n});log('Book now issued to '+n.name+' from waiting list.');break}
+    log(n.name+' skipped (borrowing limit reached).','warn');
+  }
+}
+
+function render(){
+  $('stats').innerHTML=[['Books',books.size],['Available',[...books.values()].filter(b=>b.available).length],['Issued',issued.length],['Members',members.length]]
+    .map(([k,v])=>`<div class="stat"><b>${v}</b>${k}</div>`).join('');
+  const bo=[...books.values()];
+  $('ib').innerHTML=bo.map(b=>`<option value="${esc(b.id)}">${esc(b.id)} - ${esc(b.title)}${b.available?'':' (issued)'}</option>`).join('');
+  $('im').innerHTML=members.map(u=>`<option value="${esc(u.id)}">${esc(u.id)} - ${esc(u.name)} (${u.type})</option>`).join('');
+  $('rb').innerHTML=issued.map(t=>`<option value="${esc(t.book.id)}">${esc(t.book.id)} - ${esc(t.book.title)} (${esc(t.member.name)})</option>`).join('');
+  $('searchWrap').style.display=tab==='books'?'block':'none';
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===tab));
+  let h='';
+  if(tab==='books'){
+    const k=$('q').value.trim().toLowerCase();
+    const list=bo.filter(b=>!k||b.id.toLowerCase()===k||b.title.toLowerCase().includes(k)||b.author.toLowerCase().includes(k));
+    h=list.length?`<table><tr><th>ID</th><th>Title</th><th>Author</th><th>Status</th><th>Waiting</th><th></th></tr>`+
+      list.map(b=>`<tr><td>${esc(b.id)}</td><td>${esc(b.title)}</td><td>${esc(b.author)}</td>
+      <td><span class="tag ${b.available?'a':'i'}">${b.available?'Available':'Issued'}</span></td>
+      <td>${b.wait.length?b.wait.map(u=>esc(u.name)).join(', '):'-'}</td>
+      <td><button class="danger" data-rm="${esc(b.id)}">Remove</button></td></tr>`).join('')+'</table>'
+      :`<div class="empty">${books.size?'No matching books.':'No books in library. Add one to begin.'}</div>`;
+  }else if(tab==='members'){
+    h=members.length?`<table><tr><th>ID</th><th>Name</th><th>Type</th><th>Books held</th></tr>`+
+      members.map(u=>`<tr><td>${esc(u.id)}</td><td>${esc(u.name)}</td><td>${u.type}</td><td>${countBooks(u)} / ${u.max}</td></tr>`).join('')+'</table>'
+      :'<div class="empty">No members yet.</div>';
+  }else{
+    h=issued.length?`<table><tr><th>Book</th><th>Issued to</th></tr>`+
+      issued.map(t=>`<tr><td>${esc(t.book.title)}</td><td>${esc(t.member.name)} (${esc(t.member.id)})</td></tr>`).join('')+'</table>'
+      :'<div class="empty">No books are issued.</div>';
+  }
+  $('view').innerHTML=h;
+}
+
+$('addBook').onclick=()=>{addBook($('bid').value.trim(),$('bt').value.trim(),$('ba').value.trim());['bid','bt','ba'].forEach(i=>$(i).value='');render()};
+$('addMember').onclick=()=>{addMember($('mid').value.trim(),$('mn').value.trim(),$('mt').value);['mid','mn'].forEach(i=>$(i).value='');render()};
+$('issue').onclick=()=>{if(!$('ib').value||!$('im').value){log('Add a book and a member first.','err');return}issueBook($('ib').value,$('im').value);render()};
+$('ret').onclick=()=>{const d=parseInt($('rd').value,10);
+  if(!$('rb').value){log('No books are issued.','err');return}
+  if(isNaN(d)||d<0){log('Please enter a valid number of days.','err');return}
+  returnBook($('rb').value,d);render()};
+$('q').oninput=render;
+$('tabs').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;render()}};
+$('view').onclick=e=>{if(e.target.dataset.rm)removeBook(e.target.dataset.rm)};
+
+[['B1','Java Programming','James Gosling'],['B2','Data Structures','Mark Weiss'],['B3','Operating Systems','Galvin'],['B4','Computer Networks','Tanenbaum']].forEach(b=>addBook(...b,true));
+[['S1','Ravi','Student'],['S2','Priya','Student'],['F1','Dr. Kumar','Faculty']].forEach(m=>addMember(...m,true));
+render();
+</script>
+</body>
+</html>
