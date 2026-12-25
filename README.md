@@ -2,7 +2,7 @@
 
 A Java library management system with a web interface.
 
-**Live demo:** https://YOUR-USERNAME.github.io/library-management-system/
+**Live demo:** https://raeeda246.github.io/library-management-system/
 (The demo runs fully in the browser and resets when you refresh the page.)
 
 ## Features
